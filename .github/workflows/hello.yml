@@ -1,26 +1,38 @@
-# Topic 03: the YAML rules that most workflow errors come from.
-name: 03 YAML syntax
+# Topic 04: events that start a workflow, and their filters.
+name: 04 Triggers
 
-on: workflow_dispatch
+on:
+  # Every push except to main. Only when files under app/ change.
+  push:
+    branches-ignore:
+      - main
+    paths:
+      - "app/**"
 
-# Workflow-level variables, visible to every job.
-env:
-  COMPONENT: cart
+  # Pull requests into main: opened, new commits pushed, reopened.
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened]
+
+  # A button in the UI, with an input.
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        options: [dev, qa]
+        default: dev
+
+  # Cron in UTC: Mondays 03:00.
+  schedule:
+    - cron: "0 3 * * 1"
 
 jobs:
-  syntax:
+  show:
     runs-on: roboshop
     steps:
-      # A ": " (colon and space) inside a plain value breaks parsing. Quote the whole value.
-      - name: Quoted value with a colon
-        run: 'echo "Status: done"'
-
-      # | keeps each line of the script separate.
-      - name: Multi-line script
-        run: |
-          echo "Component is $COMPONENT"
-          echo "Each line runs on its own"
-
-      # ${{ }} is an expression, evaluated by GitHub before the step runs.
-      - name: Expression
-        run: echo "Branch is ${{ github.ref_name }}"
+      - name: Which event started this run
+        run: echo "event=${{ github.event_name }}"
+      - name: Input (only set for workflow_dispatch)
+        run: echo "environment=${{ inputs.environment || 'not set' }}"
