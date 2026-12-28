@@ -30,7 +30,7 @@ on:
 
 jobs:
   show:
-    runs-on: ubuntu-latest
+    runs-on: roboshop
     steps:
       - name: Which event started this run
         run: echo "event=${{ github.event_name }}"
