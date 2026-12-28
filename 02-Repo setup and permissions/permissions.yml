@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: roboshop
     timeout-minutes: 5
     permissions:
       contents: read
@@ -22,7 +22,7 @@ jobs:
 
   deploy-dev:
     needs: check
-    runs-on: ubuntu-latest
+    runs-on: roboshop
     timeout-minutes: 5
     # Environment "dev" is created on first use. Add required reviewers
     # for qa, uat and prod in Settings -> Environments.

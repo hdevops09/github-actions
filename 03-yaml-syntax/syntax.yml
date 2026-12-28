@@ -9,7 +9,7 @@ env:
 
 jobs:
   syntax:
-    runs-on: ubuntu-latest
+    runs-on: roboshop
     steps:
       # A ": " (colon and space) inside a plain value breaks parsing. Quote the whole value.
       - name: Quoted value with a colon

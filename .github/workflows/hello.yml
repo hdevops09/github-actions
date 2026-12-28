@@ -1,31 +1,26 @@
-# Topic 02: least privilege for GITHUB_TOKEN, and an environment gate.
-# Repo default (Settings -> Actions -> General) should be "Read repository contents".
-name: 02 Permissions and environment gate
+# Topic 03: the YAML rules that most workflow errors come from.
+name: 03 YAML syntax
 
-on:
-  workflow_dispatch:
+on: workflow_dispatch
 
-# Workflow-level default: read only.
-permissions:
-  contents: read
+# Workflow-level variables, visible to every job.
+env:
+  COMPONENT: cart
 
 jobs:
-  check:
+  syntax:
     runs-on: roboshop
-    timeout-minutes: 5
-    permissions:
-      contents: read
     steps:
-      - uses: actions/checkout@v6
-      - name: Confirm the runner
-        run: echo "Runner OS is $RUNNER_OS"
+      # A ": " (colon and space) inside a plain value breaks parsing. Quote the whole value.
+      - name: Quoted value with a colon
+        run: 'echo "Status: done"'
 
-  deploy-dev:
-    needs: check
-    runs-on: roboshop
-    timeout-minutes: 5
-    # Environment "dev" is created on first use. Add required reviewers
-    # for qa, uat and prod in Settings -> Environments.
-    environment: dev
-    steps:
-      - run: echo "Would deploy to dev"
+      # | keeps each line of the script separate.
+      - name: Multi-line script
+        run: |
+          echo "Component is $COMPONENT"
+          echo "Each line runs on its own"
+
+      # ${{ }} is an expression, evaluated by GitHub before the step runs.
+      - name: Expression
+        run: echo "Branch is ${{ github.ref_name }}"
