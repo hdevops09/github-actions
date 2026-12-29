@@ -1,53 +1,27 @@
-# Topic 06: parallel jobs, job dependencies with needs, and matrix builds.
-name: 06 Jobs, needs and matrix
+# Topic 07: using actions, with their inputs and their versions.
+name: 07 Actions and versions
 
 on: workflow_dispatch
 
 jobs:
-  # Runs first. Everything with needs: lint waits for it.
-  lint:
+  node-build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
+      # Official action, pinned to a major version.
       - uses: actions/checkout@v6
-      - run: 'echo "Would run: npx eslint ."'
 
-  # These three start in parallel once lint succeeds.
-  unit-test:
-    needs: lint
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - run: echo "Would run unit tests"
+      # Official action with inputs (with:).
+      - name: Install Node 24
+        uses: actions/setup-node@v5
+        with:
+          node-version: "24"
 
-  integration-test:
-    needs: lint
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - run: echo "Would run integration tests"
+      - name: Show the tool versions
+        run: |
+          node --version
+          npm --version
 
-  sast:
-    needs: lint
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - run: echo "Would run a security scan"
-
-  # Waits for all three to succeed.
-  build-ready:
-    needs: [unit-test, integration-test, sast]
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo "All checks passed"
-
-  # One job per combination: 3 components x 2 Node versions = 6 jobs.
-  matrix-test:
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        component: [cart, user, catalogue]
-        node: ["22", "24"]
-    steps:
-      - uses: actions/checkout@v6
-      - run: echo "Testing ${{ matrix.component }} on Node ${{ matrix.node }}"
+      # Third-party actions: pin to a full 40-character commit SHA and keep the tag in a comment.
+      # Example shape (replace with a real SHA you have checked):
+      #   uses: owner/repo@0123456789abcdef0123456789abcdef01234567  # v1.2.3
