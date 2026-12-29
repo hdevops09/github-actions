@@ -1,47 +1,42 @@
-# Topic 08: pass files between jobs with artifacts, and speed up runs with a cache.
-name: 08 Artifacts and cache
+# Topic 09: decide whether a job or step runs.
+name: 09 Conditionals
 
-on: workflow_dispatch
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      fail:
+        description: Make the build fail on purpose
+        type: boolean
+        default: false
 
 jobs:
-  test:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - name: Produce a coverage report
+      - run: echo "Building"
+      - name: Fail on purpose when the input says so
+        if: github.event_name == 'workflow_dispatch' && inputs.fail == true
+        run: exit 1
+
+  # Only on main. Inside if: you can leave out ${{ }}.
+  deploy-dev:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Deploying to dev"
+      - name: Collect logs only when this job failed
+        if: failure()
+        run: echo "Would collect logs"
+
+  # Still runs when build or deploy-dev failed or was skipped.
+  notify:
+    needs: [build, deploy-dev]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report the results of the jobs above
         run: |
-          mkdir -p coverage
-          echo "lines: 92%" > coverage/summary.txt
-      - name: Save the report for other jobs and for download
-        uses: actions/upload-artifact@v4
-        with:
-          name: cart-coverage
-          path: coverage/
-          retention-days: 7
-
-  # Jobs do not share files. This job gets the report from the artifact.
-  report:
-    needs: test
-    runs-on: ubuntu-latest
-    steps:
-      - name: Get the report
-        uses: actions/download-artifact@v4
-        with:
-          name: cart-coverage
-          path: coverage/
-      - run: cat coverage/summary.txt
-
-  cached-build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      # The cache key changes when package-lock.json changes.
-      # A cache is only a speed-up: the build must still work without it.
-      - name: Cache the npm download folder
-        uses: actions/cache@v4
-        with:
-          path: ~/.npm
-          key: npm-${{ runner.os }}-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            npm-${{ runner.os }}-
-      - run: echo "Build runs here with or without the cache"
+          echo "build: ${{ needs.build.result }}"
+          echo "deploy-dev: ${{ needs.deploy-dev.result }}"
